@@ -75,13 +75,13 @@ export function DatesManager({ userId, partnerId }: { userId: string; partnerId:
   return (
     <div className="space-y-6 py-2">
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-3xl text-navy">{dict.dates.title}</h1>
-        <button className="btn-primary" onClick={() => setEditing({ type: "custom", lead_time_days: 7 })}>
+        <h1 className="text-2xl font-extrabold tracking-[-0.01em]">{dict.dates.title}</h1>
+        <button className="d-btn-primary py-3" onClick={() => setEditing({ type: "custom", lead_time_days: 7 })}>
           {dict.common.add}
         </button>
       </div>
 
-      {rows.length === 0 && <p className="text-navy/50">{dict.dates.empty}</p>}
+      {rows.length === 0 && <p className="text-mut">{dict.dates.empty}</p>}
 
       <Group title={dict.dates.upcoming} rows={upcoming} onEdit={setEditing} onToggle={toggleActive} onDelete={remove} showCountdown />
       <Group title={dict.dates.recurring} rows={recurring} onEdit={setEditing} onToggle={toggleActive} onDelete={remove} />
@@ -112,17 +112,17 @@ function Group({
   if (rows.length === 0) return null;
   return (
     <section>
-      <h2 className="mb-2 font-display text-lg text-navy">{title}</h2>
+      <h2 className="mb-2 text-base font-bold">{title}</h2>
       <div className="space-y-3">
         {rows.map((r) => {
           const dl = showCountdown && r.date ? daysUntil(new Date(r.date), new Date()) : null;
           return (
-            <div key={r.id} className={`card ${muted ? "opacity-60" : ""} ${!r.is_active ? "opacity-50" : ""}`}>
+            <div key={r.id} className={`d-card ${muted ? "opacity-60" : ""} ${!r.is_active ? "opacity-50" : ""}`}>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-stone">{TYPE_LABELS[r.type]}</p>
-                  <p className="font-medium text-navy">{r.title}</p>
-                  <p className="text-sm text-navy/55">
+                  <p className="text-xs uppercase tracking-wide text-mut">{TYPE_LABELS[r.type]}</p>
+                  <p className="font-medium text-fg">{r.title}</p>
+                  <p className="text-sm text-mut">
                     {r.date ?? r.recurrence_rule ?? "—"}
                     {dl !== null && ` · ${dl <= 1 ? dict.common.oneDayLeft : t(dict.common.daysLeft, { n: dl })}`}
                   </p>
@@ -131,10 +131,10 @@ function Group({
                   <button className="text-terracotta" onClick={() => onEdit(r)}>
                     {dict.common.edit}
                   </button>
-                  <button className="text-navy/45" onClick={() => onToggle(r)}>
+                  <button className="text-faint" onClick={() => onToggle(r)}>
                     {r.is_active ? dict.dates.active : dict.common.add}
                   </button>
-                  <button className="text-navy/40" onClick={() => onDelete(r.id)}>
+                  <button className="text-faint" onClick={() => onDelete(r.id)}>
                     {dict.common.delete}
                   </button>
                 </div>
@@ -160,19 +160,19 @@ function DateEditor({
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-navy/40 p-4" onClick={onCancel}>
       <div
-        className="w-full max-w-app rounded-3xl bg-cream p-5 shadow-xl animate-fade-up"
+        className="w-full max-w-app rounded-3xl bg-surf p-5 shadow-xl animate-fade-up"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-display text-xl text-navy">{dict.dates.addTitle}</h2>
+        <h2 className="text-lg font-extrabold">{dict.dates.addTitle}</h2>
         <div className="mt-4 space-y-3">
           <div>
-            <label className="label">{dict.dates.fieldTitle}</label>
-            <input className="field" value={d.title ?? ""} onChange={(e) => setD({ ...d, title: e.target.value })} />
+            <label className="d-label">{dict.dates.fieldTitle}</label>
+            <input className="d-field" value={d.title ?? ""} onChange={(e) => setD({ ...d, title: e.target.value })} />
           </div>
           <div>
-            <label className="label">{dict.dates.fieldType}</label>
+            <label className="d-label">{dict.dates.fieldType}</label>
             <select
-              className="field"
+              className="d-field"
               value={d.type ?? "custom"}
               onChange={(e) => setD({ ...d, type: e.target.value as DateType })}
             >
@@ -184,30 +184,30 @@ function DateEditor({
             </select>
           </div>
           <div>
-            <label className="label">{dict.dates.fieldDate}</label>
+            <label className="d-label">{dict.dates.fieldDate}</label>
             <input
               type="date"
-              className="field"
+              className="d-field"
               value={d.date ?? ""}
               onChange={(e) => setD({ ...d, date: e.target.value })}
             />
           </div>
           <div>
-            <label className="label">{dict.dates.fieldLeadTime}</label>
+            <label className="d-label">{dict.dates.fieldLeadTime}</label>
             <input
               type="number"
               min={1}
-              className="field"
+              className="d-field"
               value={d.lead_time_days ?? 7}
               onChange={(e) => setD({ ...d, lead_time_days: Number(e.target.value) })}
             />
           </div>
         </div>
         <div className="mt-5 flex gap-3">
-          <button className="btn-secondary flex-1" onClick={onCancel}>
+          <button className="d-btn-ghost py-3 flex-1" onClick={onCancel}>
             {dict.common.cancel}
           </button>
-          <button className="btn-primary flex-1" disabled={!d.title} onClick={() => onSave(d)}>
+          <button className="d-btn-primary py-3 flex-1" disabled={!d.title} onClick={() => onSave(d)}>
             {dict.common.save}
           </button>
         </div>

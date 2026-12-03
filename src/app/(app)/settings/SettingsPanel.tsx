@@ -81,7 +81,7 @@ export function SettingsPanel({
 
   return (
     <div className="space-y-5 py-2">
-      <h1 className="font-display text-3xl text-navy">{dict.settings.title}</h1>
+      <h1 className="text-2xl font-extrabold tracking-[-0.01em]">{dict.settings.title}</h1>
 
       <Block title={dict.settings.account}>
         <Row label={dict.onboarding.aboutYou.firstName} value={user.first_name ?? "—"} />
@@ -91,7 +91,7 @@ export function SettingsPanel({
       <Block title={dict.settings.subscription}>
         <Row label="Status" value={user.subscription_status} />
         <button
-          className="btn-secondary mt-2 w-full"
+          className="d-btn-ghost py-3 mt-2 w-full"
           onClick={async () => {
             const res = await fetch("/api/stripe/portal", { method: "POST" });
             const { url } = await res.json();
@@ -106,49 +106,49 @@ export function SettingsPanel({
         {calendarProviders.includes("google") ? (
           <Row label="Google" value="Gekoppeld" />
         ) : (
-          <a className="btn-secondary block w-full text-center" href="/api/calendar/google/start">
+          <a className="d-btn-ghost py-3 block w-full text-center" href="/api/calendar/google/start">
             {dict.settings.connectGoogle}
           </a>
         )}
       </Block>
 
       <Block title={dict.settings.addresses}>
-        <p className="text-sm text-navy/55">{dict.settings.addressesHelp}</p>
+        <p className="text-sm text-mut">{dict.settings.addressesHelp}</p>
 
         <p className="label mt-4">{dict.settings.yourAddress}</p>
         <div className="space-y-2">
-          <input className="field" placeholder={dict.settings.street} value={me.address_line}
+          <input className="d-field" placeholder={dict.settings.street} value={me.address_line}
             onChange={(e) => { setMe({ ...me, address_line: e.target.value }); setAddrSaved(false); }} />
           <div className="flex gap-2">
-            <input className="field" placeholder={dict.settings.postal} value={me.postal_code}
+            <input className="d-field" placeholder={dict.settings.postal} value={me.postal_code}
               onChange={(e) => { setMe({ ...me, postal_code: e.target.value }); setAddrSaved(false); }} />
-            <input className="field" placeholder={dict.settings.cityField} value={me.city}
+            <input className="d-field" placeholder={dict.settings.cityField} value={me.city}
               onChange={(e) => { setMe({ ...me, city: e.target.value }); setAddrSaved(false); }} />
           </div>
-          <input className="field" placeholder={dict.settings.phone} value={me.phone}
+          <input className="d-field" placeholder={dict.settings.phone} value={me.phone}
             onChange={(e) => { setMe({ ...me, phone: e.target.value }); setAddrSaved(false); }} />
         </div>
 
         <p className="label mt-4">{dict.settings.herAddress}</p>
         <div className="space-y-2">
-          <input className="field" placeholder={dict.settings.street} value={her.address_line}
+          <input className="d-field" placeholder={dict.settings.street} value={her.address_line}
             onChange={(e) => { setHer({ ...her, address_line: e.target.value }); setAddrSaved(false); }} />
           <div className="flex gap-2">
-            <input className="field" placeholder={dict.settings.postal} value={her.postal_code}
+            <input className="d-field" placeholder={dict.settings.postal} value={her.postal_code}
               onChange={(e) => { setHer({ ...her, postal_code: e.target.value }); setAddrSaved(false); }} />
-            <input className="field" placeholder={dict.settings.cityField} value={her.city}
+            <input className="d-field" placeholder={dict.settings.cityField} value={her.city}
               onChange={(e) => { setHer({ ...her, city: e.target.value }); setAddrSaved(false); }} />
           </div>
         </div>
 
-        <button className="btn-primary mt-4 w-full" onClick={saveAddresses}>
+        <button className="d-btn-primary py-3 mt-4 w-full" onClick={saveAddresses}>
           {addrSaved ? dict.common.done : dict.common.save}
         </button>
       </Block>
 
       <Block title={dict.settings.notifications}>
         <button
-          className="btn-secondary w-full"
+          className="d-btn-ghost py-3 w-full"
           onClick={async () => {
             const ok = await enablePush();
             if (ok) await savePrefs({ notifications_enabled: true });
@@ -162,7 +162,7 @@ export function SettingsPanel({
           {TONES.map((tt) => (
             <button
               key={tt.value}
-              className={`chip justify-center py-2 ${tone === tt.value ? "bg-navy text-cream" : ""}`}
+              className={`d-pill justify-center py-2 ${tone === tt.value ? "bg-navy text-cream" : ""}`}
               onClick={() => {
                 setTone(tt.value);
                 savePrefs({ escalation_pref: tt.value });
@@ -176,15 +176,15 @@ export function SettingsPanel({
         <label className="label mt-4">{dict.settings.quietHours}</label>
         <div className="flex items-center gap-2">
           <HourSelect value={quietStart} onChange={(v) => { setQuietStart(v); savePrefs({ quiet_hours_start: v }); }} />
-          <span className="text-navy/50">→</span>
+          <span className="text-mut">→</span>
           <HourSelect value={quietEnd} onChange={(v) => { setQuietEnd(v); savePrefs({ quiet_hours_end: v }); }} />
         </div>
-        {savedAt && <p className="mt-2 text-sm text-navy/45">{dict.common.done}.</p>}
+        {savedAt && <p className="mt-2 text-sm text-faint">{dict.common.done}.</p>}
       </Block>
 
       <Block title={dict.settings.privacy}>
-        <p className="text-sm text-navy/55">{dict.privacy.onboardingNote}</p>
-        <button className="btn-secondary mt-3 w-full" onClick={exportData}>
+        <p className="text-sm text-mut">{dict.privacy.onboardingNote}</p>
+        <button className="d-btn-ghost py-3 mt-3 w-full" onClick={exportData}>
           {dict.settings.exportData}
         </button>
         <button className="btn mt-2 w-full bg-terracotta/10 text-terracotta" onClick={deleteAccount}>
@@ -192,7 +192,7 @@ export function SettingsPanel({
         </button>
       </Block>
 
-      <button className="btn-navy w-full" onClick={signOut}>
+      <button className="d-btn-blue py-3 w-full" onClick={signOut}>
         {dict.settings.signOut}
       </button>
     </div>
@@ -201,8 +201,8 @@ export function SettingsPanel({
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="card">
-      <h2 className="mb-2 font-display text-lg text-navy">{title}</h2>
+    <section className="d-card">
+      <h2 className="mb-2 text-base font-bold">{title}</h2>
       {children}
     </section>
   );
@@ -211,15 +211,15 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between py-1">
-      <span className="text-navy/60">{label}</span>
-      <span className="font-medium text-navy">{value}</span>
+      <span className="text-mut">{label}</span>
+      <span className="font-medium text-fg">{value}</span>
     </div>
   );
 }
 
 function HourSelect({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <select className="field" value={value} onChange={(e) => onChange(Number(e.target.value))}>
+    <select className="d-field" value={value} onChange={(e) => onChange(Number(e.target.value))}>
       {Array.from({ length: 24 }, (_, h) => (
         <option key={h} value={h}>
           {String(h).padStart(2, "0")}:00
