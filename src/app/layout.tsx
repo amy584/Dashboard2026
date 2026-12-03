@@ -1,8 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Inter } from "next/font/google";
+import { Playfair_Display, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { dict } from "@/lib/i18n";
 import "./globals.css";
 
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
 const playfair = Playfair_Display({
   subsets: ["latin"],
   variable: "--font-playfair",
@@ -29,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F2740", // Signature Navy (§11)
+  themeColor: "#080E1C", // app background (dark)
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -38,7 +43,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="nl" className={`${playfair.variable} ${inter.variable}`}>
+    <html
+      lang="nl"
+      className={`${jakarta.variable} ${playfair.variable} ${inter.variable}`}
+    >
       <body>{children}</body>
     </html>
   );

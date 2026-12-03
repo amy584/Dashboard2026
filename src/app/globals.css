@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 html,
@@ -12,19 +12,20 @@ body {
 }
 
 body {
-  @apply bg-sand text-navy font-body antialiased;
+  @apply bg-bg text-fg font-sans antialiased;
 }
 
-/* App is a centered mobile column on larger screens (§13: max ~480px). */
+/* App is a centered mobile column on larger screens (max 440px). */
 .app-shell {
-  @apply mx-auto flex min-h-dvh max-w-app flex-col bg-cream;
+  @apply relative mx-auto flex min-h-dvh max-w-app flex-col bg-bg;
 }
 
+/* New headings use Plus Jakarta Sans. Legacy screens opt into serif with
+   the explicit `font-display` class. */
 h1,
 h2,
 h3 {
-  /* Canela (commercial, self-hosted) with Playfair Display as a fallback. */
-  font-family: "Canela", var(--font-playfair), Georgia, serif;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
 }
 
 /* Large, comfortable tap targets for mobile. */
@@ -33,6 +34,36 @@ h3 {
 }
 
 @layer components {
+  /* ── New dark design-system primitives ───────────────────────────────── */
+  .d-card {
+    @apply rounded-[20px] border border-hair bg-surf p-4;
+  }
+  .d-btn {
+    @apply tap inline-flex items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-bold transition active:scale-[0.98];
+  }
+  .d-btn-primary {
+    @apply d-btn bg-terracotta text-[#1b0d05] shadow-[0_10px_24px_rgba(217,121,79,0.35)] hover:brightness-105;
+  }
+  .d-btn-blue {
+    @apply d-btn bg-blue text-white shadow-[0_10px_24px_rgba(62,116,255,0.35)] hover:brightness-110;
+  }
+  .d-btn-ghost {
+    @apply d-btn border border-hair bg-white/5 text-fg hover:bg-white/10;
+  }
+  .d-field {
+    @apply tap w-full rounded-[14px] border border-hair bg-surf px-4 py-3 text-base text-fg outline-none transition placeholder:text-faint focus:border-terracotta focus:ring-2 focus:ring-terracotta/20;
+  }
+  .d-label {
+    @apply mb-2 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-mut;
+  }
+  .d-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-hair2 px-3 py-1.5 text-xs font-bold;
+  }
+  .kicker {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-mut;
+  }
+
+  /* ── Legacy primitives (pre-reskin screens) ──────────────────────────── */
   .btn {
     @apply tap inline-flex items-center justify-center rounded-2xl px-5 py-3 text-base font-medium transition active:scale-[0.98];
   }
@@ -46,10 +77,10 @@ h3 {
     @apply btn bg-navy text-cream hover:brightness-110;
   }
   .card {
-    @apply rounded-3xl border border-navy/10 bg-cream p-5 shadow-sm;
+    @apply rounded-3xl border border-navy/10 bg-cream p-5 text-navy shadow-sm;
   }
   .field {
-    @apply tap w-full rounded-2xl border border-navy/15 bg-white px-4 py-3 text-base outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/20;
+    @apply tap w-full rounded-2xl border border-navy/15 bg-white px-4 py-3 text-base text-navy outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/20;
   }
   .label {
     @apply mb-1 block text-sm font-medium text-navy/80;

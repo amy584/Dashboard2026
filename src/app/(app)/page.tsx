@@ -2,115 +2,212 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, getPartner } from "@/server/db";
 import { dict, t } from "@/lib/i18n";
-import { daysUntil } from "@/server/nudges/engine";
-import { NudgeCard } from "@/components/NudgeCard";
-import { ProactiveSuggestions } from "@/components/ProactiveSuggestions";
+import { getScore } from "@/server/score/engine";
+import { ScoreGauge } from "@/components/ScoreGauge";
 
-/** Home / Today (§5): the most relevant thing right now. */
+export const dynamic = "force-dynamic";
+
+/** Home / Score (§redesign): the Attent Score leads, one move for today. */
 export default async function HomePage() {
   const user = await getCurrentUser();
   if (!user) return null;
-  const partner = await getPartner(user.id);
+  const [partner, score] = await Promise.all([getPartner(user.id), getScore(user.id)]);
   const supabase = await createClient();
 
-  // Active nudge (if any) with its suggestion.
+  // Best available "move" for today: an active nudge's suggestion, else a
+  // proactive suggestion grounded in the cheat sheet.
   const { data: activeNudge } = await supabase
     .from("nudges")
-    // Disambiguate: two FKs exist between nudges and suggestions, so name the one
-    // that points from this nudge to its chosen suggestion.
-    .select("*, suggestions!nudges_suggestion_id_fkey(*), important_dates(title, type)")
+    .select("*, suggestions!nudges_suggestion_id_fkey(*)")
     .in("status", ["active", "snoozed"])
     .order("escalation_level", { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  // Upcoming dates strip.
-  const today = new Date().toISOString().slice(0, 10);
-  const { data: upcoming } = await supabase
-    .from("important_dates")
-    .select("*")
-    .eq("is_active", true)
-    .gte("date", today)
-    .order("date", { ascending: true })
-    .limit(8);
+  let suggestion =
+    (activeNudge as unknown as { suggestions?: SuggestionLite })?.suggestions ?? null;
+  if (!suggestion) {
+    const { data: proactive } = await supabase
+      .from("suggestions")
+      .select("id, title, body, why")
+      .is("nudge_id", null)
+      .eq("status", "offered")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    suggestion = (proactive as SuggestionLite) ?? null;
+  }
+  const moveHref = activeNudge ? `/outsource/${activeNudge.id}` : "/inspiration";
 
-  const greeting = user.first_name ? `Hé ${user.first_name}.` : "Hé.";
+  const greeting = user.first_name ? `Hé ${user.first_name}` : "Hé";
+  const partnerName = partner?.name ?? null;
+  const deltaText =
+    score.delta !== 0
+      ? `${score.delta > 0 ? "▲" : "▼"} ${t(dict.home.deltaWeek, {
+          delta: Math.abs(score.delta),
+        })}`
+      : null;
+
+  const moments = [
+    { src: "/images/moment-breakfast.png", cap: "Ontbijt op bed", when: "2 weken geleden" },
+    { src: "/images/moment-dinner.png", cap: "Dinerdate", when: "vorige maand" },
+    { src: "/images/moment-gift.png", cap: "Haar verrassing", when: "Sicilië" },
+    { src: "/images/moment-yacht.png", cap: "Weekend weg", when: "deze zomer" },
+  ];
 
   return (
-    <div className="space-y-6 py-2">
-      <header className="animate-fade-up">
-        <p className="text-xs uppercase tracking-widest text-stone">{dict.brand.name}</p>
-        <h1 className="font-display text-3xl text-navy">{greeting}</h1>
-      </header>
-
-      {activeNudge && (
-        <NudgeCard
-          nudgeId={activeNudge.id}
-          escalationLevel={activeNudge.escalation_level}
-          title={
-            (activeNudge as unknown as { important_dates?: { title: string } }).important_dates
-              ?.title ?? "Tijd voor een attentie"
-          }
-          daysLeft={
-            activeNudge.target_date
-              ? daysUntil(new Date(activeNudge.target_date), new Date())
-              : null
-          }
-          suggestion={
-            (activeNudge as unknown as { suggestions?: { title: string; why: string | null } })
-              .suggestions ?? null
-          }
-        />
-      )}
-
-      {/* Proactive, always-on ideas grounded in the cheat sheet + recency (Fase 2). */}
-      <ProactiveSuggestions />
-
-      <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-display text-lg text-navy">{dict.home.nextUp}</h2>
-          <Link href="/dates" className="text-sm text-terracotta">
-            {dict.nav.dates}
-          </Link>
+    <div className="animate-fade-up space-y-4 pb-4">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#26406e] to-[#13203a] text-base font-extrabold text-blue-light">
+          {(user.first_name ?? "A").slice(0, 1).toUpperCase()}
         </div>
-        {upcoming && upcoming.length > 0 ? (
-          <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
-            {upcoming.map((d) => {
-              const dl = d.date ? daysUntil(new Date(d.date), new Date()) : null;
-              return (
-                <div key={d.id} className="card min-w-[160px] shrink-0">
-                  <p className="text-xs uppercase tracking-wide text-stone">
-                    {dateTypeLabel(d.type)}
-                  </p>
-                  <p className="mt-1 font-medium text-navy">{d.title}</p>
-                  {dl !== null && (
-                    <p className="mt-2 text-sm text-navy/60">
-                      {dl <= 1 ? dict.common.oneDayLeft : t(dict.common.daysLeft, { n: dl })}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+        <div>
+          <p className="text-xs font-medium text-mut">{timeGreeting()}</p>
+          <p className="text-[17px] font-extrabold tracking-[-0.01em]">{greeting}</p>
+        </div>
+        <Link
+          href="/settings"
+          aria-label={dict.settings.title}
+          className="relative ml-auto flex h-[42px] w-[42px] items-center justify-center rounded-[13px] border border-hair bg-white/5 text-mut"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+            <path d="M6 9a6 6 0 1112 0c0 5 2 6 2 6H4s2-1 2-6zM10 21h4" />
+          </svg>
+          <span className="absolute right-2.5 top-2 h-[7px] w-[7px] rounded-full border-2 border-bg bg-terracotta" />
+        </Link>
+      </div>
+
+      {/* Score gauge card */}
+      <section className="relative overflow-hidden rounded-3xl border border-hair bg-gradient-to-b from-surf2 to-surf p-4 shadow-[0_16px_40px_rgba(0,0,0,0.4)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-16 h-48 w-72 -translate-x-1/2 rounded-full bg-blue/40 blur-2xl"
+        />
+        <p className="relative text-[12.5px] font-bold text-mut">{dict.home.scoreCardLabel}</p>
+        <div className="relative animate-score-pop">
+          <ScoreGauge value={score.score} radius={90} deltaText={deltaText} />
+        </div>
+        <p className="relative -mt-1 text-center text-[13px] text-mut">
+          {score.delta >= 2 ? dict.home.insightStrong : dict.home.insightBuild}
+        </p>
+      </section>
+
+      {/* Stat tiles */}
+      <section className="grid grid-cols-3 gap-2.5">
+        <Tile tint="terra" value={String(score.streakWeeks)} label={dict.home.streakUnit} icon="M12 3c3 3 5 5 5 9a5 5 0 01-10 0c0-2 1-3 2-4 .5 2 2 2 3 1 .5 1-1 3 0 4" />
+        <Tile tint="blue" value={score.levelRoman} label={score.levelName} icon="M7 4h10l-1 7H8L7 4zM9 11v6a3 3 0 006 0v-6M5 4h2M17 4h2" />
+        <Tile
+          tint="terra"
+          value={String(score.xp)}
+          label={score.xpToNext ? t(dict.home.xpLeft, { n: score.xpToNext }) : "XP"}
+          icon="M13 2L4 14h6l-1 8 9-12h-6z"
+        />
+      </section>
+
+      {/* Today's move */}
+      <section>
+        <div className="mb-2.5 mt-1 flex items-baseline justify-between px-0.5">
+          <h2 className="text-[14.5px] font-extrabold">
+            De zet van <span className="text-terracotta-light">vandaag</span>
+          </h2>
+          {suggestion && <span className="text-[11.5px] font-extrabold text-terracotta-light">+80 XP</span>}
+        </div>
+
+        {suggestion ? (
+          <Link
+            href={moveHref}
+            className="flex items-center gap-3 rounded-2xl border border-hair border-l-[3px] border-l-terracotta bg-surf p-3.5 transition active:scale-[0.99]"
+          >
+            <div className="flex h-[50px] w-[50px] flex-shrink-0 items-center justify-center rounded-[13px] bg-terracotta/15">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#EC9A72" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
+                <path d="M12 11c0-3 2-5 5-5 0 3-2 5-5 5zM12 11c0-3-2-5-5-5 0 3 2 5 5 5zM12 11v9M8 20h8" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate text-base font-extrabold tracking-[-0.01em]">{suggestion.title}</h3>
+              <p className="mt-0.5 truncate text-xs text-mut">
+                {suggestion.body ?? (partnerName ? `Voor ${partnerName}` : "Een klein gebaar")}
+              </p>
+            </div>
+            <span className="flex-shrink-0 rounded-xl bg-terracotta px-4 py-2.5 text-[13.5px] font-extrabold text-[#1b0d05] shadow-[0_8px_18px_rgba(217,121,79,0.32)]">
+              {dict.home.regelHet}
+            </span>
+          </Link>
         ) : (
-          <p className="text-sm text-navy/50">{dict.dates.empty}</p>
+          <div className="rounded-2xl border border-hair bg-surf p-4">
+            <h3 className="text-base font-extrabold">{dict.home.allSet}</h3>
+            <p className="mt-1 text-[13px] leading-relaxed text-mut">{dict.home.allSetBody}</p>
+          </div>
         )}
       </section>
 
-      {partner && (
-        <p className="text-center text-sm italic text-navy/40">{dict.brand.tagline}</p>
-      )}
+      {/* Moments strip */}
+      <section>
+        <div className="mb-2.5 mt-1 flex items-baseline justify-between px-0.5">
+          <h2 className="text-[14.5px] font-extrabold">
+            Jullie <span className="text-terracotta-light">momenten</span>
+          </h2>
+          <span className="text-[11.5px] font-bold text-mut">{dict.home.all} ›</span>
+        </div>
+        <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+          {moments.map((m) => (
+            <div
+              key={m.src}
+              className="relative h-40 w-[132px] flex-shrink-0 overflow-hidden rounded-[18px] border border-hair shadow-[0_10px_24px_rgba(0,0,0,0.3)]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={m.src} alt={m.cap} className="h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-bg/90 via-transparent to-transparent" />
+              <div className="absolute inset-x-3 bottom-2.5">
+                <p className="text-[13px] font-extrabold text-white">{m.cap}</p>
+                <p className="text-[10.5px] font-semibold text-white/70">{m.when}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
 
-function dateTypeLabel(type: string): string {
-  const map: Record<string, string> = {
-    birthday: dict.dates.typeBirthday,
-    anniversary: dict.dates.typeAnniversary,
-    valentines: dict.dates.typeValentines,
-    custom: dict.dates.typeCustom,
-    recurring_gesture: dict.dates.typeRecurring,
-  };
-  return map[type] ?? type;
+type SuggestionLite = { id: string; title: string; body: string | null; why: string | null };
+
+function Tile({
+  tint,
+  value,
+  label,
+  icon,
+}: {
+  tint: "blue" | "terra";
+  value: string;
+  label: string;
+  icon: string;
+}) {
+  const stroke = tint === "blue" ? "#79A6FF" : "#EC9A72";
+  const bg = tint === "blue" ? "bg-blue/15" : "bg-terracotta/15";
+  return (
+    <div className="rounded-[18px] border border-hair bg-surf p-3.5">
+      <div className={`mb-2.5 flex h-8 w-8 items-center justify-center rounded-[10px] ${bg}`}>
+        <svg viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+          <path d={icon} />
+        </svg>
+      </div>
+      <p className="text-[21px] font-extrabold leading-none tracking-[-0.01em] tabular-nums">{value}</p>
+      <p className="mt-1 text-[10px] font-semibold text-mut">{label}</p>
+    </div>
+  );
+}
+
+function timeGreeting(): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("nl-NL", {
+      hour: "numeric",
+      hour12: false,
+      timeZone: "Europe/Amsterdam",
+    }).format(new Date()),
+  );
+  if (hour < 12) return dict.home.greetMorning;
+  if (hour < 18) return dict.home.greetAfternoon;
+  return dict.home.greetEvening;
 }
