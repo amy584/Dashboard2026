@@ -210,6 +210,10 @@ export const nl = {
 
   her: {
     title: "Zij",
+    remembers: "Wat Attent onthoudt",
+    thingsCount: "{n} dingen",
+    togetherYears: "Samen {n} jaar · Haar cheat sheet",
+    cheatSheetSub: "Haar cheat sheet",
     cheatSheet: "Cheat sheet",
     avoid: "Wat je moet vermijden",
     avoidHelp: "Zodat een tip nooit iets voorstelt wat ze haat.",

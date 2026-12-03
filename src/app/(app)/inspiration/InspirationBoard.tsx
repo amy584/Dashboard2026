@@ -17,6 +17,13 @@ interface Preview {
 }
 
 const CATEGORIES: InspirationCategory[] = ["restaurant", "flowers", "travel", "gift", "other"];
+const CAT_LABEL: Record<InspirationCategory, string> = {
+  restaurant: "restaurant",
+  flowers: "bloemen",
+  travel: "reisidee",
+  gift: "wishlist",
+  other: "idee",
+};
 
 export function InspirationBoard({ partnerId }: { partnerId: string | null }) {
   const supabase = createClient();
@@ -24,7 +31,6 @@ export function InspirationBoard({ partnerId }: { partnerId: string | null }) {
   const [parsing, setParsing] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [items, setItems] = useState<InspirationItemRow[]>([]);
-  const [filter, setFilter] = useState<InspirationCategory | "all">("all");
   const [error, setError] = useState<string | null>(null);
   const [learned, setLearned] = useState<number | null>(null);
 
@@ -52,7 +58,6 @@ export function InspirationBoard({ partnerId }: { partnerId: string | null }) {
       if (!res.ok) throw new Error("Kon de link niet ophalen. Vul handmatig in.");
       setPreview(await res.json());
     } catch (err) {
-      // Fall back to manual entry (§8) — thin metadata is expected sometimes.
       setError((err as Error).message);
       setPreview({
         platform: /instagram/.test(url) ? "instagram" : "other",
@@ -70,7 +75,6 @@ export function InspirationBoard({ partnerId }: { partnerId: string | null }) {
   }
 
   async function savePreview(p: Preview) {
-    // Server saves the item AND auto-learns cheat-sheet facts from it.
     const res = await fetch("/api/inspiration/save", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -108,98 +112,135 @@ export function InspirationBoard({ partnerId }: { partnerId: string | null }) {
     });
   }
 
-  const visible = filter === "all" ? items : items.filter((i) => i.category === filter);
+  const totalFacts = items.length; // learned items count proxy
 
   return (
-    <div className="space-y-6 py-2">
-      <h1 className="font-display text-3xl text-navy">{dict.inspiration.title}</h1>
+    <div className="animate-fade-up space-y-4 pb-4">
+      <div className="flex items-baseline justify-between">
+        <h1 className="text-lg font-extrabold tracking-[-0.01em]">{dict.inspiration.title}</h1>
+      </div>
 
-      <section className="card">
-        <label className="label">{dict.inspiration.pasteLabel}</label>
-        <div className="flex gap-2">
+      {/* Paste bar */}
+      <div className="rounded-[15px] border border-dashed border-hair2 bg-surf p-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-blue/15">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#79A6FF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-[17px] w-[17px]">
+              <path d="M9 15l6-6M10 7h5a4 4 0 010 8h-1M14 17H9a4 4 0 010-8h1" />
+            </svg>
+          </div>
           <input
-            className="field"
+            className="min-w-0 flex-1 bg-transparent text-[14px] font-medium text-fg outline-none placeholder:text-faint"
             placeholder={dict.inspiration.pastePlaceholder}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
-          <button className="btn-primary shrink-0" disabled={!url || parsing} onClick={ingest}>
-            {parsing ? dict.inspiration.parsing : dict.inspiration.parse}
-          </button>
+          {url && (
+            <button
+              className="d-btn-primary flex-shrink-0 py-2.5 text-[13px]"
+              disabled={parsing}
+              onClick={ingest}
+            >
+              {parsing ? dict.inspiration.parsing : dict.inspiration.parse}
+            </button>
+          )}
         </div>
-        <p className="mt-2 text-sm text-navy/50">{dict.inspiration.pasteHelp}</p>
-      </section>
+      </div>
+
+      {/* Learned line */}
+      <div className="flex items-center gap-2 px-0.5 text-[13px] font-bold text-terracotta-light">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
+        </svg>
+        Attent onthield <b className="mx-0.5 text-fg">{t(dict.her.thingsCount, { n: totalFacts })}</b> uit jouw reels
+      </div>
 
       {learned !== null && (
-        <p className="rounded-2xl border border-terracotta/30 bg-terracotta/10 p-3 text-sm text-navy">
+        <p className="rounded-xl border border-terracotta/30 bg-terracotta/10 p-3 text-[13px] font-semibold text-terracotta-light">
           {learned > 0 ? t(dict.inspiration.learned, { n: learned }) : dict.inspiration.saved}
         </p>
       )}
 
-      {preview && (
-        <section className="card border-terracotta">
-          <h2 className="font-display text-lg text-navy">{dict.inspiration.previewTitle}</h2>
-          {error && <p className="mt-1 text-sm text-terracotta">{error}</p>}
-          {preview.media_thumbnail_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={preview.media_thumbnail_url}
-              alt=""
-              className="mt-3 h-40 w-full rounded-2xl object-cover"
-            />
-          )}
-          <div className="mt-3 space-y-3">
-            <Edit label="Naam" value={preview.place_name ?? ""} onChange={(v) => setPreview({ ...preview, place_name: v })} />
-            <Edit label="Stad" value={preview.place_city ?? ""} onChange={(v) => setPreview({ ...preview, place_city: v })} />
-            <div>
-              <label className="label">Categorie</label>
-              <select
-                className="field"
-                value={preview.category}
-                onChange={(e) => setPreview({ ...preview, category: e.target.value as InspirationCategory })}
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="mt-4 flex gap-3">
-            <button className="btn-secondary flex-1" onClick={() => setPreview(null)}>
-              {dict.common.cancel}
+      {/* Feed */}
+      {items.length === 0 ? (
+        <p className="px-0.5 text-[13px] text-faint">{dict.inspiration.feedEmpty}</p>
+      ) : (
+        <div className="columns-2 gap-3">
+          {items.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => toFact(item)}
+              className="mb-3 block w-full break-inside-avoid overflow-hidden rounded-[16px] border border-hair text-left"
+            >
+              {item.media_thumbnail_url ? (
+                <div className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.media_thumbnail_url} alt="" className="w-full" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-bg/90 via-transparent to-transparent" />
+                  <div className="absolute inset-x-3 bottom-2.5">
+                    <p className="text-[12.5px] font-extrabold leading-tight text-white">
+                      {item.place_name ?? item.caption_text ?? "Idee"}
+                    </p>
+                    <span className="mt-1.5 inline-block rounded-md bg-terracotta/90 px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#1b0d05]">
+                      + {CAT_LABEL[item.category]}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-surf p-3.5">
+                  <span className="inline-block rounded-md bg-terracotta/15 px-1.5 py-0.5 text-[9.5px] font-extrabold text-terracotta-light">
+                    + {CAT_LABEL[item.category]}
+                  </span>
+                  <p className="mt-2 text-[13.5px] font-bold">
+                    {item.place_name ?? item.caption_text ?? item.source_url}
+                  </p>
+                  {item.place_city && <p className="text-xs text-mut">{item.place_city}</p>}
+                </div>
+              )}
             </button>
-            <button className="btn-primary flex-1" onClick={() => savePreview(preview)}>
-              {dict.inspiration.saveItem}
-            </button>
-          </div>
-        </section>
+          ))}
+        </div>
       )}
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        <FilterChip active={filter === "all"} label={dict.inspiration.filterAll} onClick={() => setFilter("all")} />
-        {CATEGORIES.map((c) => (
-          <FilterChip key={c} active={filter === c} label={c} onClick={() => setFilter(c)} />
-        ))}
-      </div>
-
-      {visible.length === 0 ? (
-        <p className="text-navy/50">{dict.inspiration.feedEmpty}</p>
-      ) : (
-        <div className="grid grid-cols-1 gap-3">
-          {visible.map((item) => (
-            <div key={item.id} className="card">
-              <p className="text-xs uppercase tracking-wide text-stone">{item.category}</p>
-              <p className="font-medium text-navy">
-                {item.place_name ?? item.caption_text ?? item.source_url}
-              </p>
-              {item.place_city && <p className="text-sm text-navy/55">{item.place_city}</p>}
-              <button className="mt-2 text-sm text-terracotta" onClick={() => toFact(item)}>
-                {dict.inspiration.toFact}
+      {/* Preview / confirm sheet */}
+      {preview && (
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setPreview(null)}>
+          <div
+            className="w-full max-w-app animate-fade-up rounded-3xl border border-hair bg-surf p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-xl font-extrabold">{dict.inspiration.previewTitle}</h2>
+            {error && <p className="mt-1 text-[13px] text-terracotta-light">{error}</p>}
+            {preview.media_thumbnail_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview.media_thumbnail_url} alt="" className="mt-3 h-40 w-full rounded-2xl object-cover" />
+            )}
+            <div className="mt-3 space-y-3">
+              <Edit label="Naam" value={preview.place_name ?? ""} onChange={(v) => setPreview({ ...preview, place_name: v })} />
+              <Edit label="Stad" value={preview.place_city ?? ""} onChange={(v) => setPreview({ ...preview, place_city: v })} />
+              <div>
+                <label className="d-label">Categorie</label>
+                <select
+                  className="d-field"
+                  value={preview.category}
+                  onChange={(e) => setPreview({ ...preview, category: e.target.value as InspirationCategory })}
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c} className="bg-surf">
+                      {CAT_LABEL[c]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="mt-5 flex gap-3">
+              <button className="d-btn-ghost flex-1 py-3" onClick={() => setPreview(null)}>
+                {dict.common.cancel}
+              </button>
+              <button className="d-btn-primary flex-1 py-3" onClick={() => savePreview(preview)}>
+                {dict.inspiration.saveItem}
               </button>
             </div>
-          ))}
+          </div>
         </div>
       )}
     </div>
@@ -209,19 +250,8 @@ export function InspirationBoard({ partnerId }: { partnerId: string | null }) {
 function Edit({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div>
-      <label className="label">{label}</label>
-      <input className="field" value={value} onChange={(e) => onChange(e.target.value)} />
+      <label className="d-label">{label}</label>
+      <input className="d-field" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
-  );
-}
-
-function FilterChip({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`chip shrink-0 ${active ? "bg-navy text-cream" : ""}`}
-    >
-      {label}
-    </button>
   );
 }
