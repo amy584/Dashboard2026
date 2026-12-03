@@ -78,8 +78,11 @@ export default async function HomePage() {
         </Link>
       </div>
 
-      {/* Score gauge card */}
-      <section className="relative overflow-hidden rounded-3xl border border-hair bg-gradient-to-b from-surf2 to-surf p-4 shadow-[0_16px_40px_rgba(0,0,0,0.4)]">
+      {/* Score gauge card → tap for the full breakdown */}
+      <Link
+        href="/score"
+        className="relative block overflow-hidden rounded-3xl border border-hair bg-gradient-to-b from-surf2 to-surf p-4 shadow-[0_16px_40px_rgba(0,0,0,0.4)] transition active:scale-[0.99]"
+      >
         <div
           aria-hidden
           className="pointer-events-none absolute left-1/2 top-16 h-48 w-72 -translate-x-1/2 rounded-full bg-blue/40 blur-2xl"
@@ -91,7 +94,7 @@ export default async function HomePage() {
         <p className="relative -mt-1 text-center text-[13px] text-mut">
           {score.delta >= 2 ? dict.home.insightStrong : dict.home.insightBuild}
         </p>
-      </section>
+      </Link>
 
       {/* Stat tiles */}
       <section className="grid grid-cols-3 gap-2.5">
