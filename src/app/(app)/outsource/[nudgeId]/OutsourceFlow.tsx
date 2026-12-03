@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { dict, t } from "@/lib/i18n";
+import { RewardMoment } from "@/components/RewardMoment";
 
 interface Draft {
   kind: string;
@@ -67,29 +68,21 @@ export function OutsourceFlow({ id, source }: { id: string; source: "nudge" | "s
 
   if (phase === "loading") {
     return (
-      <div className="flex h-full items-center justify-center py-20 text-navy/60">
+      <div className="flex h-full items-center justify-center py-20 text-mut">
         {hasCalendar ? dict.outsource.checkingCalendar : dict.common.loading}
       </div>
     );
   }
 
   if (phase === "done") {
-    return (
-      <div className="flex h-full flex-col items-center justify-center py-20 text-center animate-fade-up">
-        <h1 className="font-display text-4xl text-navy">{dict.outsource.successTitle}</h1>
-        <p className="mt-2 text-navy/60">{dict.outsource.successBody}</p>
-        <button className="btn-primary mt-8" onClick={() => router.push("/")}>
-          {dict.common.done}
-        </button>
-      </div>
-    );
+    return <RewardMoment onDone={() => router.push("/")} />;
   }
 
   if (phase === "failed") {
     return (
       <div className="flex h-full flex-col items-center justify-center py-20 text-center">
-        <p className="text-terracotta">Er ging iets mis. Er is niets geboekt of betaald.</p>
-        <button className="btn-secondary mt-6" onClick={() => loadDraft(manualTime)}>
+        <p className="text-terracotta-light">Er ging iets mis. Er is niets geboekt of betaald.</p>
+        <button className="d-btn-ghost py-3 mt-6" onClick={() => loadDraft(manualTime)}>
           {dict.common.back}
         </button>
       </div>
@@ -98,34 +91,34 @@ export function OutsourceFlow({ id, source }: { id: string; source: "nudge" | "s
 
   return (
     <div className="space-y-5 py-2">
-      <button className="text-sm text-navy/50" onClick={() => router.back()}>
+      <button className="text-sm text-mut" onClick={() => router.back()}>
         ← {dict.common.back}
       </button>
-      <h1 className="font-display text-3xl text-navy">{dict.outsource.title}</h1>
+      <h1 className="text-2xl font-extrabold tracking-[-0.01em]">{dict.outsource.title}</h1>
 
-      <section className="card">
-        <h2 className="font-display text-lg text-navy">{dict.outsource.summary}</h2>
-        <p className="mt-1 text-navy/70">{draft?.summary}</p>
-        <p className="mt-2 text-sm text-navy/55">
+      <section className="d-card">
+        <h2 className="text-base font-extrabold">{dict.outsource.summary}</h2>
+        <p className="mt-1 text-mut">{draft?.summary}</p>
+        <p className="mt-2 text-sm text-mut">
           {t(dict.suggestion.estCost, { amount: euro(draft?.estimatedCostCents ?? 0) })}
         </p>
         {draft?.proposedTime && (
-          <p className="mt-1 text-sm text-navy/55">
+          <p className="mt-1 text-sm text-mut">
             {new Date(draft.proposedTime).toLocaleString("nl-NL")}
           </p>
         )}
         {!hasCalendar && (
           <div className="mt-3">
-            <label className="label">{dict.outsource.pickTime}</label>
+            <label className="d-label">{dict.outsource.pickTime}</label>
             <div className="flex gap-2">
               <input
                 type="datetime-local"
-                className="field min-w-0 flex-1"
+                className="d-field min-w-0 flex-1"
                 value={manualTime}
                 onChange={(e) => setManualTime(e.target.value)}
               />
               <button
-                className="btn-secondary shrink-0 px-4"
+                className="d-btn-ghost py-3 shrink-0 px-4"
                 onClick={() => loadDraft(new Date(manualTime).toISOString())}
                 disabled={!manualTime}
               >
@@ -137,20 +130,20 @@ export function OutsourceFlow({ id, source }: { id: string; source: "nudge" | "s
       </section>
 
       {draft && draft.checklist && draft.checklist.length > 0 && (
-        <section className="card border-l-4 border-terracotta">
-          <h2 className="font-display text-lg text-navy">{dict.outsource.prepTitle}</h2>
+        <section className="d-card border-l-4 border-terracotta">
+          <h2 className="text-base font-extrabold">{dict.outsource.prepTitle}</h2>
           <ul className="mt-2 space-y-1.5">
             {draft.checklist.map((line, i) => (
-              <li key={i} className="flex gap-2 text-sm text-navy/80">
-                <span className="text-terracotta">✓</span>
+              <li key={i} className="flex gap-2 text-sm text-mut">
+                <span className="text-terracotta-light">✓</span>
                 <span>{line}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm text-navy/50">{dict.outsource.prepHelp}</p>
+          <p className="mt-3 text-sm text-mut">{dict.outsource.prepHelp}</p>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <button
-              className="btn-secondary"
+              className="d-btn-ghost py-3"
               onClick={() => {
                 navigator.clipboard?.writeText((draft.checklist ?? []).join("\n"));
                 setCopied(true);
@@ -160,7 +153,7 @@ export function OutsourceFlow({ id, source }: { id: string; source: "nudge" | "s
             </button>
             {draft.externalActionUrl && (
               <a
-                className="btn-primary text-center"
+                className="d-btn-primary py-3 text-center"
                 href={draft.externalActionUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -174,16 +167,16 @@ export function OutsourceFlow({ id, source }: { id: string; source: "nudge" | "s
         </section>
       )}
 
-      <section className="card">
-        <label className="label">{t(dict.outsource.messageTitle, { name: occasion })}</label>
+      <section className="d-card">
+        <label className="d-label">{t(dict.outsource.messageTitle, { name: occasion })}</label>
         <textarea
-          className="field min-h-28"
+          className="d-field min-h-28"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
         />
-        <p className="mt-1 text-sm text-navy/50">{dict.outsource.messageHelp}</p>
+        <p className="mt-1 text-sm text-mut">{dict.outsource.messageHelp}</p>
         <button
-          className="btn-secondary mt-2 w-full"
+          className="d-btn-ghost py-3 mt-2 w-full"
           onClick={() => {
             if (navigator.share) navigator.share({ text: message });
             else navigator.clipboard?.writeText(message);
@@ -193,8 +186,8 @@ export function OutsourceFlow({ id, source }: { id: string; source: "nudge" | "s
         </button>
       </section>
 
-      <p className="text-center text-sm text-navy/50">{dict.outsource.confirmHelp}</p>
-      <button className="btn-primary w-full" disabled={busy} onClick={confirm}>
+      <p className="text-center text-sm text-mut">{dict.outsource.confirmHelp}</p>
+      <button className="d-btn-primary py-3 w-full" disabled={busy} onClick={confirm}>
         {busy ? dict.common.loading : dict.outsource.confirmCta}
       </button>
     </div>

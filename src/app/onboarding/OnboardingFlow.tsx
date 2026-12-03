@@ -138,16 +138,16 @@ export function OnboardingFlow({
   return (
     <div className="app-shell px-6 py-8">
       <div className="flex items-center justify-between">
-        <p className="text-xs uppercase tracking-widest text-stone">
+        <p className="text-xs uppercase tracking-widest text-mut">
           {t(dict.onboarding.progress, { step, total: TOTAL })}
         </p>
         {step < TOTAL && (
-          <button onClick={() => setStep((s) => Math.min(TOTAL, s + 1))} className="text-sm text-navy/50">
+          <button onClick={() => setStep((s) => Math.min(TOTAL, s + 1))} className="text-sm text-mut">
             {dict.common.skip}
           </button>
         )}
       </div>
-      <div className="mt-2 h-1.5 w-full rounded-full bg-sand">
+      <div className="mt-2 h-1.5 w-full rounded-full bg-surf2">
         <div
           className="h-full rounded-full bg-terracotta transition-all"
           style={{ width: `${(step / TOTAL) * 100}%` }}
@@ -158,7 +158,7 @@ export function OnboardingFlow({
         {step === 1 && (
           <Section title={dict.onboarding.aboutYou.title}>
             <Field label={dict.onboarding.aboutYou.firstName}>
-              <input className="field" value={name} onChange={(e) => setName(e.target.value)} />
+              <input className="d-field" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
           </Section>
         )}
@@ -167,14 +167,14 @@ export function OnboardingFlow({
           <Section title={dict.onboarding.partner.title}>
             <Field label={dict.onboarding.partner.name}>
               <input
-                className="field"
+                className="d-field"
                 value={partner.name}
                 onChange={(e) => setPartner({ ...partner, name: e.target.value })}
               />
             </Field>
             <Field label={`${dict.onboarding.partner.endearment} (${dict.common.optional})`}>
               <input
-                className="field"
+                className="d-field"
                 value={partner.term_of_endearment}
                 onChange={(e) => setPartner({ ...partner, term_of_endearment: e.target.value })}
               />
@@ -182,7 +182,7 @@ export function OnboardingFlow({
             <Field label={`${dict.onboarding.partner.birthday} (${dict.common.optional})`}>
               <input
                 type="date"
-                className="field"
+                className="d-field"
                 value={partner.birthday}
                 onChange={(e) => setPartner({ ...partner, birthday: e.target.value })}
               />
@@ -190,7 +190,7 @@ export function OnboardingFlow({
             <Field label={`${dict.onboarding.partner.relationshipStart} (${dict.common.optional})`}>
               <input
                 type="date"
-                className="field"
+                className="d-field"
                 value={partner.relationship_start_date}
                 onChange={(e) =>
                   setPartner({ ...partner, relationship_start_date: e.target.value })
@@ -299,24 +299,24 @@ export function OnboardingFlow({
         )}
       </div>
 
-      {error && <p className="mb-3 text-sm text-terracotta">{error}</p>}
+      {error && <p className="mb-3 text-sm text-terracotta-light">{error}</p>}
 
       <div className="flex gap-3">
         {step > 1 && (
-          <button className="btn-secondary flex-1" onClick={() => setStep((s) => s - 1)}>
+          <button className="d-btn-ghost py-3 flex-1" onClick={() => setStep((s) => s - 1)}>
             {dict.common.back}
           </button>
         )}
         {step < TOTAL ? (
           <button
-            className="btn-primary flex-1"
+            className="d-btn-primary py-3 flex-1"
             disabled={step === 2 && !partner.name}
             onClick={() => setStep((s) => s + 1)}
           >
             {dict.common.next}
           </button>
         ) : (
-          <button className="btn-primary flex-1" disabled={busy} onClick={finish}>
+          <button className="d-btn-primary py-3 flex-1" disabled={busy} onClick={finish}>
             {busy ? dict.common.loading : dict.onboarding.finish}
           </button>
         )}
@@ -336,8 +336,8 @@ function Section({
 }) {
   return (
     <div>
-      <h1 className="font-display text-3xl text-navy">{title}</h1>
-      {subtitle && <p className="mt-1 text-navy/60">{subtitle}</p>}
+      <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">{title}</h1>
+      {subtitle && <p className="mt-1 text-mut">{subtitle}</p>}
       <div className="mt-6 space-y-4">{children}</div>
     </div>
   );
@@ -346,7 +346,7 @@ function Section({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="label">{label}</label>
+      <label className="d-label">{label}</label>
       {children}
     </div>
   );
@@ -363,7 +363,7 @@ function FactInput({
 }) {
   return (
     <Field label={label}>
-      <input className="field" value={value} onChange={(e) => onChange(e.target.value)} />
+      <input className="d-field" value={value} onChange={(e) => onChange(e.target.value)} />
     </Field>
   );
 }
@@ -382,15 +382,15 @@ function Preset({
   return (
     <button
       onClick={onClick}
-      className={`card flex w-full items-center justify-between text-left ${
+      className={`d-card flex w-full items-center justify-between text-left ${
         active ? "border-terracotta ring-2 ring-terracotta/20" : ""
       }`}
     >
       <span>
-        <span className="block font-medium text-navy">{label}</span>
-        {hint && <span className="block text-sm text-navy/50">{hint}</span>}
+        <span className="block font-bold text-fg">{label}</span>
+        {hint && <span className="block text-sm text-mut">{hint}</span>}
       </span>
-      <span className={`chip ${active ? "bg-terracotta text-cream" : ""}`}>
+      <span className={`d-pill ${active ? "border-terracotta bg-terracotta text-[#1b0d05]" : ""}`}>
         {active ? "✓" : "+"}
       </span>
     </button>
@@ -408,14 +408,14 @@ function PermissionRow({
 }) {
   const [done, setDone] = useState(false);
   return (
-    <div className="card">
+    <div className="d-card">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="font-medium text-navy">{label}</p>
-          <p className="text-sm text-navy/55">{why}</p>
+          <p className="font-bold text-fg">{label}</p>
+          <p className="text-sm text-mut">{why}</p>
         </div>
         <button
-          className="btn-secondary shrink-0"
+          className="d-btn-ghost py-3 shrink-0"
           onClick={async () => {
             await onEnable();
             setDone(true);
