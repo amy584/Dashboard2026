@@ -9,11 +9,11 @@ type Tab = { href: string; key: string; label: string; icon: string };
 // Four side tabs + a raised centre action (Inspiratie / "deel een reel").
 const LEFT: Tab[] = [
   { href: "/", key: "home", label: dict.nav.home, icon: "M3 11l9-8 9 8M5 10v10h14V10" },
-  { href: "/dates", key: "dates", label: dict.nav.dates, icon: "M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6" },
+  { href: "/score", key: "score", label: dict.nav.dossier, icon: "M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6" },
 ];
 const RIGHT: Tab[] = [
   { href: "/her", key: "her", label: dict.nav.her, icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM5 20a7 7 0 0114 0" },
-  { href: "/settings", key: "settings", label: dict.nav.settings, icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM5 20a7 7 0 0114 0M19 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" },
+  { href: "/rank", key: "rank", label: dict.nav.rank, icon: "M7 4h10l-1 7H8L7 4zM9 11v6a3 3 0 006 0v-6M5 4h2M17 4h2" },
 ];
 
 export function BottomNav() {

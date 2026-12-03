@@ -28,9 +28,11 @@ export const nl = {
   },
 
   nav: {
-    home: "Vandaag",
+    home: "Score",
+    dossier: "Dossier",
     dates: "Data",
     her: "Zij",
+    rank: "Rang",
     inspiration: "Inspiratie",
     settings: "Profiel",
   },
@@ -152,6 +154,38 @@ export const nl = {
     snooze: "Later",
     dismiss: "Niet nu",
     creditsLine: "Geregeld. Jij krijgt de credits.",
+  },
+
+  score: {
+    title: "Relatie-score",
+    flow: "Jullie flow",
+    thisWeek: "Deze week",
+    whatCounts: "Wat telt mee",
+    last8: "Laatste 8 weken",
+    aandacht: "Aandacht",
+    timing: "Timing",
+    verrassing: "Verrassing",
+    statusStrong: "Sterk",
+    statusGood: "Goed",
+    statusMehLabel: "Matig",
+    toNext: "Nog {n} XP tot {name}",
+    atMax: "Hoogste niveau bereikt",
+  },
+
+  rank: {
+    title: "Jouw rang",
+    topPct: "Top {n}%",
+    ladder: "Tier-ladder",
+    achieved: "behaald",
+    now: "nu",
+    xpAway: "+{n} XP",
+    badges: "Badges",
+    leaderboard: "Ranglijst · vrienden",
+    thisMonth: "deze maand",
+    you: "Jij",
+    invite: "Nodig vrienden uit om te vergelijken.",
+    toNext: "Nog {n} XP tot {name}",
+    atMax: "Hoogste niveau — Legendarisch.",
   },
 
   dates: {

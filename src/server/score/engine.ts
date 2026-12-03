@@ -38,6 +38,8 @@ export type ScoreResult = {
   xpToNext: number | null; // XP remaining to next tier (null at max)
   levelProgress: number; // 0–1 within current tier
   streakWeeks: number;
+  gestureCount: number; // completed gestures (window)
+  factsCount: number; // cheat-sheet facts
 };
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
@@ -139,14 +141,71 @@ export function buildScoreResult(
     xpToNext,
     levelProgress,
     streakWeeks: computeStreakWeeks(gestureDates, now),
+    gestureCount: gestureDates.length,
+    factsCount,
   };
 }
 
+function clamp100(n: number): number {
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+/** Attent Score as of the end of each of the last `weeks` weeks (oldest → newest). */
+export function computeWeeklyTrend(
+  gestureDates: Date[],
+  factsCount: number,
+  now: Date,
+  weeks = 8,
+): number[] {
+  const out: number[] = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    const asOf = new Date(now.getTime() - i * MS_WEEK);
+    out.push(
+      computeScore(
+        gestureDates.filter((d) => d.getTime() <= asOf.getTime()),
+        factsCount,
+        asOf,
+      ),
+    );
+  }
+  return out;
+}
+
+export type ContributorKey = "aandacht" | "timing" | "verrassing";
+export type Contributor = { key: ContributorKey; value: number };
+
+/**
+ * Three honest sub-signals behind the score:
+ *  • Aandacht — how much effort + knowledge went in lately
+ *  • Timing   — how recently you did something (quiet = lower)
+ *  • Verrassing — spontaneous activity (proxied by gesture frequency)
+ */
+export function computeContributors(
+  gestureDates: Date[],
+  factsCount: number,
+  now: Date,
+): Contributor[] {
+  const recent = countRecent(gestureDates, now, 8);
+  const since = weeksSinceLast(gestureDates, now);
+  return [
+    { key: "aandacht", value: clamp100(recent * 18 + factsCount * 2) },
+    { key: "timing", value: clamp100(100 - since * 16) },
+    { key: "verrassing", value: clamp100(recent * 12) },
+  ];
+}
+
+export type ScoreDetail = ScoreResult & {
+  trend: number[];
+  contributors: Contributor[];
+};
+
 const DONE_STATUSES = ["confirmed", "booked", "sent", "completed"] as const;
 
-/** Read the user's data and compute their live score. Never throws. */
-export async function getScore(userId: string): Promise<ScoreResult> {
-  const now = new Date();
+/** Gather the raw inputs the score is built from. Never throws. */
+async function gatherInputs(
+  userId: string,
+  now: Date,
+): Promise<{ gestureDates: Date[]; factsCount: number }> {
   try {
     const { createClient } = await import("@/lib/supabase/server");
     const supabase = await createClient();
@@ -158,10 +217,7 @@ export async function getScore(userId: string): Promise<ScoreResult> {
         .select("status, completed_at, created_at")
         .eq("user_id", userId)
         .gte("created_at", since),
-      supabase
-        .from("partners")
-        .select("id, partner_facts(id)")
-        .eq("user_id", userId),
+      supabase.from("partners").select("id, partner_facts(id)").eq("user_id", userId),
     ]);
 
     const gestureDates: Date[] = (actions ?? [])
@@ -175,9 +231,26 @@ export async function getScore(userId: string): Promise<ScoreResult> {
       0,
     );
 
-    return buildScoreResult(gestureDates, factsCount, now);
+    return { gestureDates, factsCount };
   } catch {
-    // New account / no DB reachable — show a warm starting state.
-    return buildScoreResult([], 0, now);
+    return { gestureDates: [], factsCount: 0 };
   }
+}
+
+/** Read the user's data and compute their live score. Never throws. */
+export async function getScore(userId: string): Promise<ScoreResult> {
+  const now = new Date();
+  const { gestureDates, factsCount } = await gatherInputs(userId, now);
+  return buildScoreResult(gestureDates, factsCount, now);
+}
+
+/** The score plus its 8-week trend and contributor breakdown. Never throws. */
+export async function getScoreDetail(userId: string): Promise<ScoreDetail> {
+  const now = new Date();
+  const { gestureDates, factsCount } = await gatherInputs(userId, now);
+  return {
+    ...buildScoreResult(gestureDates, factsCount, now),
+    trend: computeWeeklyTrend(gestureDates, factsCount, now),
+    contributors: computeContributors(gestureDates, factsCount, now),
+  };
 }
