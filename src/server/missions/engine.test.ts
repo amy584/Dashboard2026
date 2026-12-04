@@ -8,15 +8,15 @@ import {
 
 describe("buildDailyMissions", () => {
   it("marks missions done from today's counts and names the partner", () => {
-    const m = buildDailyMissions({ factsToday: 1, reelsToday: 0, gesturesToday: 2 }, "Sanne");
+    const m = buildDailyMissions({ factsToday: 1, gesturesToday: 2 }, "Sanne");
     expect(m).toHaveLength(3);
     expect(m.find((x) => x.key === "fact")?.done).toBe(true);
-    expect(m.find((x) => x.key === "reel")?.done).toBe(false);
     expect(m.find((x) => x.key === "gesture")?.done).toBe(true);
+    expect(m.find((x) => x.key === "streak")?.done).toBe(true); // any activity today
     expect(m[0].label).toContain("Sanne");
   });
-  it("falls back to 'haar' with no partner name", () => {
-    const m = buildDailyMissions({ factsToday: 0, reelsToday: 0, gesturesToday: 0 }, null);
+  it("streak mission stays open on a fully quiet day", () => {
+    const m = buildDailyMissions({ factsToday: 0, gesturesToday: 0 }, null);
     expect(m[0].label).toContain("haar");
     expect(m.every((x) => !x.done)).toBe(true);
   });

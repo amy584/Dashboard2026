@@ -33,6 +33,7 @@ export const nl = {
     dates: "Data",
     her: "Zij",
     rank: "Rang",
+    questions: "Vragen",
     inspiration: "Inspiratie",
     settings: "Profiel",
   },

@@ -4,7 +4,9 @@ import { getCurrentUser, getPartner } from "@/server/db";
 import { dict, t } from "@/lib/i18n";
 import { getScore } from "@/server/score/engine";
 import { getMissions } from "@/server/missions/engine";
+import { getOpenQuestions } from "@/server/questions/engine";
 import { ScoreGauge } from "@/components/ScoreGauge";
+import { MrsAsks } from "@/components/MrsAsks";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,7 @@ export default async function HomePage() {
   if (!user) return null;
   const [partner, score] = await Promise.all([getPartner(user.id), getScore(user.id)]);
   const { missions, challenge, doneToday } = await getMissions(user.id, partner?.name ?? null);
+  const questions = await getOpenQuestions(partner?.id ?? null, partner?.name ?? null);
   const supabase = await createClient();
 
   // Best available "move" for today: an active nudge's suggestion, else a
@@ -39,7 +42,11 @@ export default async function HomePage() {
       .maybeSingle();
     suggestion = (proactive as SuggestionLite) ?? null;
   }
-  const moveHref = activeNudge ? `/outsource/${activeNudge.id}` : "/inspiration";
+  const moveHref = activeNudge
+    ? `/outsource/${activeNudge.id}`
+    : suggestion
+      ? `/outsource/${suggestion.id}?type=suggestion`
+      : "/her";
 
   const greeting = user.first_name ? `Hé ${user.first_name}` : "Hé";
   const partnerName = partner?.name ?? null;
@@ -109,6 +116,11 @@ export default async function HomePage() {
           icon="M13 2L4 14h6l-1 8 9-12h-6z"
         />
       </section>
+
+      {/* Mevrouw vraagt — build her cheat sheet by answering */}
+      {questions.open.length > 0 && (
+        <MrsAsks partnerId={questions.partnerId} name={questions.name} questions={questions.open.slice(0, 5)} />
+      )}
 
       {/* Daily missions */}
       <section>

@@ -11,7 +11,7 @@ const MS_WEEK = 7 * 24 * 60 * 60 * 1000;
 const DONE_STATUSES = ["confirmed", "booked", "sent", "completed"];
 
 export type Mission = {
-  key: "fact" | "reel" | "gesture";
+  key: "fact" | "gesture" | "streak";
   label: string;
   xp: number;
   done: boolean;
@@ -47,14 +47,15 @@ export function weekIndex(d: Date): number {
 }
 
 export function buildDailyMissions(
-  counts: { factsToday: number; reelsToday: number; gesturesToday: number },
+  counts: { factsToday: number; gesturesToday: number },
   partnerName: string | null,
 ): Mission[] {
   const her = partnerName ?? "haar";
+  const anyToday = counts.factsToday > 0 || counts.gesturesToday > 0;
   return [
-    { key: "fact", label: `Voeg een feitje over ${her} toe`, xp: 20, done: counts.factsToday > 0 },
-    { key: "reel", label: "Bekijk één inspiratie-reel", xp: 15, done: counts.reelsToday > 0 },
+    { key: "fact", label: `Beantwoord ${her}'s vraag`, xp: 25, done: counts.factsToday > 0 },
     { key: "gesture", label: "Regel de zet van vandaag", xp: 30, done: counts.gesturesToday > 0 },
+    { key: "streak", label: "Houd je streak levend", xp: 15, done: anyToday },
   ];
 }
 
@@ -82,7 +83,6 @@ export async function getMissions(
   const today = localDay(now);
   const wk = weekIndex(now);
   let factsToday = 0;
-  let reelsToday = 0;
   let gesturesToday = 0;
   let gesturesThisWeek = 0;
 
@@ -91,9 +91,8 @@ export async function getMissions(
     const supabase = await createClient();
     const since = new Date(now.getTime() - 2 * MS_WEEK).toISOString();
 
-    const [{ data: partners }, { data: insp }, { data: actions }] = await Promise.all([
+    const [{ data: partners }, { data: actions }] = await Promise.all([
       supabase.from("partners").select("id, partner_facts(created_at)").eq("user_id", userId),
-      supabase.from("inspiration_items").select("created_at").eq("user_id", userId).gte("created_at", since),
       supabase
         .from("actions")
         .select("status, completed_at, created_at")
@@ -106,9 +105,6 @@ export async function getMissions(
         if (localDay(new Date(f.created_at)) === today) factsToday++;
       }
     }
-    for (const i of insp ?? []) {
-      if (localDay(new Date(i.created_at)) === today) reelsToday++;
-    }
     for (const a of actions ?? []) {
       if (!DONE_STATUSES.includes(a.status as string)) continue;
       const d = new Date(a.completed_at ?? a.created_at);
@@ -119,7 +115,7 @@ export async function getMissions(
     // New account / no DB — everything reads as not-yet-done.
   }
 
-  const missions = buildDailyMissions({ factsToday, reelsToday, gesturesToday }, partnerName);
+  const missions = buildDailyMissions({ factsToday, gesturesToday }, partnerName);
   return {
     missions,
     challenge: buildWeeklyChallenge(now, gesturesThisWeek),

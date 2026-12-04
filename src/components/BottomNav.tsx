@@ -30,8 +30,8 @@ export function BottomNav() {
 
         <li className="flex-1">
           <Link
-            href="/inspiration"
-            aria-label={dict.nav.inspiration}
+            href="/vragen"
+            aria-label={dict.nav.questions}
             className="mx-auto -mt-2 flex h-[54px] w-[54px] items-center justify-center rounded-[17px] bg-gradient-to-br from-terracotta-light to-terracotta text-white shadow-[0_12px_26px_rgba(217,121,79,0.5)] transition active:scale-95"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
