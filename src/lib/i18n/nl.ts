@@ -138,6 +138,11 @@ export const nl = {
     greetMorning: "Goedemorgen",
     greetAfternoon: "Goedemiddag",
     greetEvening: "Goedenavond",
+    missionsTitle: "Dagelijkse missies",
+    missionsMeta: "{done} / {total}",
+    weekChallenge: "Weekchallenge",
+    daysLeftShort: "nog {n} dagen",
+    spontaneous: "spontaan telt dubbel",
     allSet: "Je bent helemaal bij.",
     allSetBody:
       "Niks dringends. Deel een reel of vul haar cheat sheet aan — dan kom ik met de volgende zet.",

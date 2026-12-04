@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, getPartner } from "@/server/db";
 import { dict, t } from "@/lib/i18n";
 import { getScore } from "@/server/score/engine";
+import { getMissions } from "@/server/missions/engine";
 import { ScoreGauge } from "@/components/ScoreGauge";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export default async function HomePage() {
   const user = await getCurrentUser();
   if (!user) return null;
   const [partner, score] = await Promise.all([getPartner(user.id), getScore(user.id)]);
+  const { missions, challenge, doneToday } = await getMissions(user.id, partner?.name ?? null);
   const supabase = await createClient();
 
   // Best available "move" for today: an active nudge's suggestion, else a
@@ -106,6 +108,55 @@ export default async function HomePage() {
           label={score.xpToNext ? t(dict.home.xpLeft, { n: score.xpToNext }) : "XP"}
           icon="M13 2L4 14h6l-1 8 9-12h-6z"
         />
+      </section>
+
+      {/* Daily missions */}
+      <section>
+        <div className="mb-2.5 mt-1 flex items-baseline justify-between px-0.5">
+          <h2 className="text-[14.5px] font-extrabold">{dict.home.missionsTitle}</h2>
+          <span className="text-[11.5px] font-bold text-mut">
+            {t(dict.home.missionsMeta, { done: doneToday, total: missions.length })}
+          </span>
+        </div>
+        <div className="divide-y divide-hair rounded-2xl border border-hair bg-surf px-4">
+          {missions.map((m) => (
+            <div key={m.key} className="flex items-center gap-3 py-3">
+              <span
+                className={`flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-md border ${
+                  m.done ? "border-terracotta bg-terracotta text-[#1b0d05]" : "border-faint"
+                }`}
+              >
+                {m.done && (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" className="h-2.5 w-2.5">
+                    <path d="M5 12l5 5L20 7" />
+                  </svg>
+                )}
+              </span>
+              <span className={`text-[13.5px] font-medium ${m.done ? "text-faint line-through" : ""}`}>{m.label}</span>
+              <span className="ml-auto text-[12px] font-extrabold text-terracotta-light">+{m.xp}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Weekly challenge */}
+      <section className="relative overflow-hidden rounded-2xl border border-terracotta/40 bg-gradient-to-br from-terracotta/[0.16] to-warn/[0.05] p-4">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-terracotta-light">
+            ⚔ {dict.home.weekChallenge}
+          </span>
+          <span className="text-[13px] font-extrabold text-terracotta-light">🎁 +{challenge.xp} XP</span>
+        </div>
+        <h3 className="mt-2 text-[19px] font-extrabold tracking-[-0.01em]">{challenge.title}</h3>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-warn to-[#ffd27a]"
+            style={{ width: `${Math.max(6, challenge.progress * 100)}%` }}
+          />
+        </div>
+        <p className="mt-2 text-[12px] font-semibold text-[#d8c08a]">
+          {t(dict.home.daysLeftShort, { n: challenge.daysLeft })} · {dict.home.spontaneous}
+        </p>
       </section>
 
       {/* Today's move */}
